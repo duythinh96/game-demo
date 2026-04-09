@@ -1,52 +1,67 @@
-## 1. Tổng quan Sản phẩm
-Game trồng trọt web đơn giản nơi người chơi có thể hóa thân thành một nông dân. Bắt đầu với một số vốn nhỏ, người chơi cần trồng các loại cây, chờ đợi thời gian sinh trưởng và thu hoạch để kiếm lợi nhuận.
-- Mục đích chính: Mang lại trải nghiệm giải trí nhẹ nhàng, thư giãn thông qua việc quản lý nông trại và tài nguyên.
-- Giá trị sản phẩm: Một trò chơi nhỏ gọn, trực quan, có thể chơi trực tiếp trên trình duyệt mà không cần cài đặt.
+## 1. Product Overview
+A simple web-based pixel-style mecha battle game.
+- The game provides a retro 1v1 mecha combat experience where players can move, attack, and defend.
+- It aims to deliver a nostalgic, fast-paced arcade feel directly in the browser with a win/loss mechanism based on HP.
 
-## 2. Tính năng Cốt lõi
+## 2. Core Features
 
-### 2.1 Mô-đun Tính năng
-1. **Bảng Điều khiển (Dashboard)**: Hiển thị thời gian chơi và số lượng vàng hiện có.
-2. **Khu vực Nông trại (Farm Area)**: Bao gồm 6 ô đất để trồng trọt.
-3. **Cửa hàng (Shop Modal)**: Nơi người chơi có thể mua các loại cây giống.
+### 2.1 Feature Module
+1. **Battle Arena**: The main game screen displaying the environment, both mechas, and animations.
+2. **HUD (Heads Up Display)**: Health bars, action indicators, and game status messages.
+3. **Control System**: Keyboard inputs mapping for Player 1 (and an AI or Player 2 for the opponent).
+4. **Game Over Modal**: Displays the winner and a button to restart the match.
 
-### 2.2 Chi tiết Trang
-| Tên Trang | Tên Mô-đun | Mô tả Tính năng |
-|-----------|------------|-----------------|
-| Màn hình chính | Bảng Thông tin | Hiển thị Vàng hiện tại (khởi điểm: 3 vàng) và Thời gian chơi (đếm lên từ 0). Có một nút bấm để mở Cửa hàng. |
-| Màn hình chính | Khu vực Trồng trọt | Gồm 6 ô đất. Ô đất trống có thể được chọn để gieo hạt. Ô đất đang trồng sẽ hiển thị loại cây, thời gian đếm ngược (định dạng mm:ss). Khi đếm ngược kết thúc, hiển thị nút "Thu hoạch" để nhận vàng. |
-| Modal Cửa hàng | Danh sách Cây giống | Hiển thị 3 loại cây có thể trồng: <br>- Loại 1: Giá 1 vàng, thời gian lớn 1 phút, thu hoạch 2 vàng. <br>- Loại 2: Giá 5 vàng, thời gian lớn 5 phút, thu hoạch 15 vàng. <br>- Loại 3: Giá 20 vàng, thời gian lớn 30 phút, thu hoạch 100 vàng. |
+### 2.2 Page Details
+| Page Name | Module Name | Feature description |
+|-----------|-------------|---------------------|
+| Main Game | Battle Arena | Renders the pixel-art background and the two mecha characters. Handles animations for idle, move, attack, and defense states. |
+| Main Game | HUD | Displays two chunky pixel-style HP bars at the top of the screen. Shows floating text for damage taken or blocked. |
+| Main Game | Game Logic | Calculates hitboxes, attack cooldowns, damage mitigation during defense, and monitors HP for win/loss conditions. |
 
-## 3. Quy trình Cốt lõi
-Người chơi bắt đầu với 3 vàng -> Mở Cửa hàng để mua hạt giống (loại 1) -> Chọn ô đất trống để trồng -> Đợi cây sinh trưởng -> Nhấn "Thu hoạch" khi cây chín -> Nhận vàng và tiếp tục chu kỳ.
+## 3. Core Process
+Players spawn with full HP. They use keyboard controls to maneuver and execute actions. Attacks reduce the opponent's HP unless they are actively defending. The game ends when a mecha's HP reaches zero.
 
 ```mermaid
 flowchart TD
-    A[Bắt đầu game với 3 Vàng] --> B{Kiểm tra Vàng}
-    B -->|Đủ vàng| C[Mở Cửa hàng & Mua Cây]
-    C --> D[Chọn Ô đất trống để Trồng]
-    D --> E[Chờ thời gian sinh trưởng]
-    E --> F[Thu hoạch]
-    F --> G[Nhận Vàng]
-    G --> B
-    B -->|Không đủ vàng| H[Chờ thu hoạch các cây khác]
-    H --> E
+    A["Start Game"] --> B["Initialize Mechas (Full HP)"]
+    B --> C["Game Loop Active"]
+    C --> D{"Listen for Input"}
+    D -->|"Move"| E["Update Position"]
+    D -->|"Attack"| F["Check Collision/Hitbox"]
+    D -->|"Defend"| G["Set Defense State"]
+    F --> H{"Opponent Defending?"}
+    H -->|"Yes"| I["Apply Reduced/Zero Damage"]
+    H -->|"No"| J["Apply Full Damage"]
+    I --> K["Update HP"]
+    J --> K
+    K --> L{"HP <= 0?"}
+    L -->|"No"| C
+    L -->|"Yes"| M["Game Over Screen"]
+    M --> N["Restart Game"]
+    N --> B
 ```
 
-## 4. Thiết kế Giao diện Người dùng
-### 4.1 Phong cách Thiết kế
-- **Màu sắc chủ đạo**: Xanh lá cây (thiên nhiên, cỏ cây), nâu (đất), vàng (tiền tệ).
-- **Phong cách Nút bấm**: Bo tròn, có hiệu ứng nổi 3D nhẹ, màu sắc nổi bật khi có thể tương tác (ví dụ: nút Thu hoạch màu cam/vàng sáng).
-- **Phông chữ**: Các phông chữ sans-serif hiện đại, rõ ràng, bo tròn nhẹ nhàng (như Quicksand, Nunito) để tạo cảm giác thân thiện.
-- **Bố cục**: Dạng lưới (Grid) 3x2 hoặc 2x3 cho khu vực trồng trọt, nằm ở trung tâm màn hình. Các thông số ở góc trên cùng.
-- **Biểu tượng**: Sử dụng các emoji hoặc icon đơn giản (🌱, 🌾, 💰, ⏱️).
+## 4. User Interface Design
 
-### 4.2 Tổng quan Thiết kế Trang
-| Tên Trang | Tên Mô-đun | Các Yếu tố UI |
-|-----------|------------|---------------|
-| Màn hình chính | Bảng Thông tin | Chữ to, rõ ràng. Icon đồng xu cho Vàng, icon đồng hồ cho Thời gian. Nằm cố định ở góc trên màn hình. |
-| Màn hình chính | Nông trại | 6 ô vuông màu nâu (đất). Khi có cây: thanh tiến trình (progress bar) hoặc số đếm ngược. Nút "Thu hoạch" nhấp nháy hoặc có màu nổi bật. |
-| Modal Cửa hàng | Danh sách | Lớp phủ mờ (backdrop) phía sau. Card màu trắng/vàng nhạt, danh sách 3 loại cây với hình ảnh/icon, thông số (giá, thời gian, lợi nhuận) và nút "Mua & Trồng". |
+### 4.1 Design Style
+- **Visual Theme**: Retro 16-bit / 8-bit pixel art style, sci-fi mecha aesthetic.
+- **Colors**: Neon accents (cyan, magenta, lime green) against dark, moody backgrounds (deep purples, blacks).
+- **Fonts**: Blocky, pixelated fonts (e.g., "Press Start 2P" or similar Google Font).
+- **Effects**: Optional CRT scanline overlay, screen shake on heavy hits, particle bursts on damage.
 
-### 4.3 Tính Tương thích
-- Ưu tiên hiển thị tốt trên màn hình Desktop (bố cục ngang), tương thích và co giãn mượt mà trên thiết bị di động (mobile-adaptive) bằng cách chuyển lưới 3x2 thành 2x3, tối ưu hóa kích thước nút bấm cho thao tác chạm.
+### 4.2 Page Design Overview
+| Page Name | Module Name | UI Elements |
+|-----------|-------------|-------------|
+| Main Game | HUD | Top-aligned HP bars with pixel borders. Player 1 on left (Blue/Cyan), Player 2 on right (Red/Orange). |
+| Main Game | Battle Arena | Central game view. Parallax or static pixel background. Sprites for mechas. |
+| Main Game | Controls Hint | Small pixel text at the bottom showing controls (e.g., WASD to move, J to attack, K to defend). |
+
+### 4.3 Responsiveness
+- **Desktop-first**: Optimized for keyboard play. The game canvas will maintain a fixed aspect ratio (e.g., 16:9) and scale to fit the center of the browser window.
+- **Touch Devices**: Virtual D-pad and action buttons can be overlaid on screen for mobile playability if needed, though keyboard is primary.
+
+### 4.4 Basic Asset Plan
+- **Mecha 1 (Player)**: Blue/Cyan pixel sprite. Animations: Idle (bobbing), Walk, Attack (beam sword or punch), Defend (shield bubble).
+- **Mecha 2 (Opponent)**: Red/Magenta pixel sprite. Similar animation states.
+- **Background**: A simple pixel-art cyberpunk city skyline or hangar.
+- *Note: Assets will be implemented using CSS pixel art, basic shapes on canvas, or base64 encoded minimal pixel sprites to keep the demo self-contained.*

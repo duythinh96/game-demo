@@ -1,63 +1,59 @@
-## 1. Thiết kế Kiến trúc
-Trò chơi Nông trại này sẽ được xây dựng hoàn toàn ở phía Client (Frontend) như một ứng dụng đơn trang (SPA), tận dụng React state để quản lý trạng thái trò chơi theo thời gian thực (real-time). Không có yêu cầu backend từ người dùng.
+## 1. Architecture Design
 
 ```mermaid
 graph TD
-    A[Frontend: React Application] --> B[Giao diện Người dùng]
-    A --> C[Game State Manager: React Context / Hooks]
-    C --> D[Quản lý Thời gian: setInterval / requestAnimationFrame]
-    C --> E[Trạng thái Ô đất: Array 6 phần tử]
-    C --> F[Kho Vàng: Số nguyên]
+    A["Frontend Application (React)"] --> B["Game Engine Layer"]
+    A --> C["UI Layer (HUD, Menus)"]
+    B --> D["Game Loop (requestAnimationFrame)"]
+    B --> E["State Management (Mechas, HP, Positions)"]
+    B --> F["Input Controller (Keyboard Listeners)"]
+    B --> G["Renderer (HTML5 Canvas or DOM Sprites)"]
 ```
 
-## 2. Mô tả Công nghệ
-- **Frontend Framework**: React@18 (sử dụng Functional Components và Hooks)
-- **Công cụ Xây dựng & Khởi tạo**: Vite (tốc độ biên dịch và HMR nhanh)
-- **Styling**: Tailwind CSS@3 (tiện lợi cho việc thiết kế UI đáp ứng, hệ thống lưới, và hiệu ứng hover/active)
-- **Quản lý Trạng thái**: React `useState` và `useEffect` (để đếm ngược thời gian chơi và đếm ngược trên mỗi ô đất)
-- **Icons**: Sử dụng Emoji hoặc thư viện `lucide-react` để hiển thị các biểu tượng cơ bản (tiền vàng, đồng hồ, cây giống).
+## 2. Technology Description
+- **Frontend**: React@18 + tailwindcss@3 + Vite
+- **Game Rendering**: HTML5 `<canvas>` API for efficient 2D drawing and sprite rendering, wrapped in a React component.
+- **State Management**: React `useState` and `useRef` for UI state; mutable refs for high-frequency game loop state (positions, velocities, hitboxes) to avoid React re-render overhead.
+- **Styling**: Tailwind CSS for UI layout (HUD, Modals) and custom CSS for retro pixel fonts and CRT effects.
 
-## 3. Định nghĩa Route
-| Route | Mục đích |
-|-------|----------|
-| `/` | Màn hình chính duy nhất chứa toàn bộ trò chơi (Bảng điều khiển, 6 ô đất, Modal Cửa hàng) |
+## 3. Route Definitions
+| Route | Purpose |
+|-------|---------|
+| `/` | Main Game View containing the Canvas and HUD overlays. |
 
-## 4. Cấu trúc Trạng thái (Data Model)
-Không có cơ sở dữ liệu backend, nhưng trạng thái ứng dụng cần được cấu trúc chặt chẽ trong React:
+## 4. Game Entities and State Structure
+The core game state will be managed outside the standard React render cycle to maintain 60 FPS.
 
-### 4.1 Định nghĩa Kiểu Dữ liệu (TypeScript Interface)
 ```typescript
-type CropType = 'CROP_1' | 'CROP_2' | 'CROP_3';
+type MechaState = 'idle' | 'moving' | 'attacking' | 'defending' | 'hit' | 'dead';
 
-interface CropDef {
-  id: CropType;
-  name: string;
-  cost: number;
-  timeToGrow: number; // tính bằng giây
-  reward: number;
-  icon: string;
-}
-
-interface Plot {
-  id: number; // 0 -> 5
-  cropId: CropType | null; // Loại cây đang trồng, null nếu trống
-  plantedAt: number | null; // Timestamp lúc trồng (ms)
-  readyToHarvest: boolean;
+interface Mecha {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  hp: number;
+  maxHp: number;
+  speed: number;
+  color: string;
+  state: MechaState;
+  facing: 'left' | 'right';
+  attackCooldown: number;
+  stateTimer: number; // For animation timing
 }
 
 interface GameState {
-  gold: number;
-  playTime: number; // thời gian chơi tính bằng giây
-  plots: Plot[];
+  player1: Mecha;
+  player2: Mecha; // Can be AI or local P2
+  status: 'menu' | 'playing' | 'gameover';
+  winner: string | null;
 }
 ```
 
-### 4.2 Cấu hình Cây giống
-- **CROP_1**: { name: 'Mầm Xanh', cost: 1, timeToGrow: 60, reward: 2, icon: '🌱' }
-- **CROP_2**: { name: 'Cây Trưởng Thành', cost: 5, timeToGrow: 300, reward: 15, icon: '🌿' }
-- **CROP_3**: { name: 'Cây Cổ Thụ', cost: 20, timeToGrow: 1800, reward: 100, icon: '🌳' }
-
-## 5. Quản lý Thời gian & Logic
-- Vòng lặp đếm thời gian (Game Loop): Sử dụng `useEffect` với `setInterval` 1000ms để tăng bộ đếm thời gian chơi tổng.
-- Vòng lặp đếm ngược của ô đất: Tính toán phần trăm phát triển dựa trên `Date.now() - plantedAt` so với `timeToGrow`. Nếu đạt 100%, chuyển trạng thái `readyToHarvest = true`.
-- Khi nhấn "Thu hoạch" (Harvest), cộng `reward` vào số Vàng hiện tại, và đặt lại ô đất thành trạng thái rỗng (`null`).
+## 5. Implementation Strategy
+1. **Game Loop**: A custom hook `useGameLoop` that uses `requestAnimationFrame` to update logic (movement, collisions) and draw to the canvas.
+2. **Input Handling**: A `useKeyboard` hook that tracks the current state of WASD (Player 1) and Arrow keys (Player 2) in a `Set` or map.
+3. **Collision Detection**: Simple AABB (Axis-Aligned Bounding Box) for attacks. When a mecha attacks, a hitbox is temporarily spawned in front of it.
+4. **Rendering**: The `render` function clears the canvas, draws the background, draws the mechas based on their current `state` and `facing` direction, and draws any visual effects (like attack trails or shields).
+5. **AI Opponent (Optional but recommended for demo)**: A simple state machine for Player 2 that randomly decides to move towards the player, attack when in range, or defend.
